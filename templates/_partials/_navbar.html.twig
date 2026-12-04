@@ -4,6 +4,9 @@
     <nav class="flex flex-wrap items-center gap-6 font-medium">
         <a href="{{ path('app_home') }}" class="text-slate-300 transition hover:text-amber-400">Accueil</a>
         <a href="{{ path('app_movie_index') }}" class="text-slate-300 transition hover:text-amber-400">Catalogue</a>
+        {% if app.user %}
+            <a href="{{ path('app_favorite_index') }}" class="text-slate-300 transition hover:text-amber-400">Mes favoris</a>
+        {% endif %}
         <a href="{{ path('app_movie_list') }}" class="text-slate-300 transition hover:text-amber-400">API</a>
         <a href="{{ path('app_movie_new') }}" class="text-slate-300 transition hover:text-amber-400">Ajouter</a>
         <a href="{{ path('app_category_index') }}" class="text-slate-300 transition hover:text-amber-400">Gérer les catégories</a>

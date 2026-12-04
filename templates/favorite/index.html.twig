@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes favoris - CinéCatalogue{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-slate-900 px-6 py-10 text-slate-200">
+    <main class="mx-auto max-w-6xl">
+        <h1 class="mb-8 text-3xl font-bold text-slate-50">Mes favoris</h1>
+
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {% for movie in movies %}
+                <article class="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-800 p-5">
+                    <h2 class="text-xl font-bold text-slate-50">{{ movie.title }}</h2>
+                    <a href="{{ path('app_movie_show', {id: movie.id}) }}" class="text-amber-400 hover:text-amber-300">Voir les détails</a>
+                    {{ include('favorite/_button.html.twig') }}
+                </article>
+            {% else %}
+                <p class="text-slate-400">Aucun favori pour le moment.</p>
+            {% endfor %}
+        </div>
+    </main>
+</div>
+{% endblock %}

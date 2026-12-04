@@ -1,0 +1,9 @@
+{# Affiché seulement si un utilisateur est connecté et que la relation "favorites" existe #}
+{% if app.user and app.user.favorites is defined %}
+    <form method="post" action="{{ path('app_favorite_toggle', {id: movie.id}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('favorite' ~ movie.id) }}">
+        <button type="submit" class="w-full rounded-lg border border-amber-400 px-4 py-2 font-semibold text-amber-400 transition hover:bg-amber-400 hover:text-slate-900">
+            {{ movie in app.user.favorites.toArray ? '★ Retirer des favoris' : '☆ Ajouter aux favoris' }}
+        </button>
+    </form>
+{% endif %}
