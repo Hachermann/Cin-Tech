@@ -4,115 +4,96 @@ namespace App\Tests\Controller;
 
 use App\Entity\Category;
 use App\Repository\CategoryRepository;
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\EntityRepository;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\Tests\AppWebTestCase;
 
-final class CategoryControllerTest extends WebTestCase
+/**
+ * CRUD des catégories (test généré par make:crud, adapté aux libellés français du projet).
+ * Depuis la Séance 4 - TP 2, ces pages sont réservées à ROLE_ADMIN.
+ */
+final class CategoryControllerTest extends AppWebTestCase
 {
-    private KernelBrowser $client;
-    private EntityManagerInterface $manager;
-    /** @var EntityRepository<Category> $categoryRepository */
-    private EntityRepository $categoryRepository;
+    private CategoryRepository $categoryRepository;
     private string $path = '/category/';
 
     protected function setUp(): void
     {
-        $this->client = static::createClient();
-        $this->manager = static::getContainer()->get('doctrine')->getManager();
-        $this->categoryRepository = $this->manager->getRepository(Category::class);
+        parent::setUp();
+        $this->categoryRepository = $this->em->getRepository(Category::class);
+        $this->client->loginUser($this->createUser('admin@test.fr', ['ROLE_ADMIN']));
+    }
 
-        foreach ($this->categoryRepository->findAll() as $object) {
-            $this->manager->remove($object);
-        }
+    public function testSimpleUserGets403(): void
+    {
+        $this->client->loginUser($this->createUser('user@test.fr', ['ROLE_USER']));
+        $this->client->request('GET', '/category');
 
-        $this->manager->flush();
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    private function createCategory(string $name): Category
+    {
+        $category = (new Category())->setName($name);
+        $this->em->persist($category);
+        $this->em->flush();
+
+        return $category;
     }
 
     public function testIndex(): void
     {
         $this->client->followRedirects();
-        $crawler = $this->client->request('GET', $this->path);
+        $this->client->request('GET', $this->path);
 
         self::assertResponseStatusCodeSame(200);
-        self::assertPageTitleContains('Category index');
-
-        // Use the $crawler to perform additional assertions e.g.
-        // self::assertSame('Some text on the page', $crawler->filter('.p')->first()->text());
+        self::assertPageTitleContains('Catégories');
     }
 
     public function testNew(): void
     {
         $this->client->request('GET', sprintf('%snew', $this->path));
-
         self::assertResponseStatusCodeSame(200);
 
-        $this->client->submitForm('Save', [
+        $this->client->submitForm('Créer', [
             'category[name]' => 'Testing',
         ]);
 
         self::assertResponseRedirects('/category');
-
         self::assertSame(1, $this->categoryRepository->count([]));
-
-        $this->markTestIncomplete('This test was generated');
     }
 
     public function testShow(): void
     {
-        $fixture = new Category();
-        $fixture->setName('My Title');
-
-        $this->manager->persist($fixture);
-        $this->manager->flush();
+        $fixture = $this->createCategory('My Title');
 
         $this->client->request('GET', sprintf('%s%s', $this->path, $fixture->getId()));
 
         self::assertResponseStatusCodeSame(200);
-        self::assertPageTitleContains('Category');
-
-        // Use assertions to check that the properties are properly displayed.
-        $this->markTestIncomplete('This test was generated');
+        self::assertPageTitleContains('My Title');
     }
 
     public function testEdit(): void
     {
-        $fixture = new Category();
-        $fixture->setName('Value');
-
-        $this->manager->persist($fixture);
-        $this->manager->flush();
+        $fixture = $this->createCategory('Value');
 
         $this->client->request('GET', sprintf('%s%s/edit', $this->path, $fixture->getId()));
-
-        $this->client->submitForm('Update', [
+        $this->client->submitForm('Mettre à jour', [
             'category[name]' => 'Something New',
         ]);
 
         self::assertResponseRedirects('/category');
 
-        $fixture = $this->categoryRepository->findAll();
-
-        self::assertSame('Something New', $fixture[0]->getName());
-
-        $this->markTestIncomplete('This test was generated');
+        $this->em->clear();
+        self::assertSame('Something New', $this->categoryRepository->find($fixture->getId())->getName());
     }
 
     public function testRemove(): void
     {
-        $fixture = new Category();
-        $fixture->setName('Value');
-
-        $this->manager->persist($fixture);
-        $this->manager->flush();
+        $fixture = $this->createCategory('Value');
 
         $this->client->request('GET', sprintf('%s%s', $this->path, $fixture->getId()));
-        $this->client->submitForm('Delete');
+        $this->client->submitForm('Supprimer');
 
         self::assertResponseRedirects('/category');
         self::assertSame(0, $this->categoryRepository->count([]));
-
-        $this->markTestIncomplete('This test was generated');
     }
 }

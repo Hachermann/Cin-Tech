@@ -3,7 +3,9 @@
 namespace App\DataFixtures;
 
 use App\Entity\Category;
+use App\Entity\Favorite;
 use App\Entity\Movie;
+use App\Entity\Review;
 use App\Entity\User;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
@@ -316,6 +318,7 @@ class AppFixtures extends Fixture
             $cats[$name] = $category;
         }
 
+        $moviesByTitle = [];
         foreach ($movies as $data) {
             $movie = (new Movie())
                 ->setTitle($data['title'])
@@ -326,6 +329,34 @@ class AppFixtures extends Fixture
                 ->setAffiche($data['affiche'])
                 ->setCategory($cats[$data['category']]);
             $manager->persist($movie);
+            $moviesByTitle[$data['title']] = $movie;
+        }
+
+        // 2. Avis de démonstration (Séance 4 - TP 2)
+        foreach ([
+            ['Inception', $user, 5, 'Un scénario vertigineux, à revoir pour tout comprendre.'],
+            ['Inception', $admin, 2, 'Trop long à mon goût, même si la musique est superbe.'],
+            ['Parasite', $user, 4, 'Drôle, grinçant et très bien filmé.'],
+        ] as [$title, $author, $rating, $comment]) {
+            $manager->persist((new Review())
+                ->setMovie($moviesByTitle[$title])
+                ->setAuthor($author)
+                ->setRating($rating)
+                ->setComment($comment)
+                ->setCreatedAt(new \DateTimeImmutable()));
+        }
+
+        // 3. Favoris de démonstration pour user@cinetech.fr (Lot v1.1.0)
+        foreach ([
+            ['Interstellar', Favorite::STATUS_TO_WATCH, 'Sur grand écran si possible'],
+            ['Le Parrain', Favorite::STATUS_TO_WATCH, null],
+            ['Whiplash', Favorite::STATUS_WATCHED, 'Conseillé par Max'],
+        ] as [$title, $status, $note]) {
+            $manager->persist((new Favorite())
+                ->setOwner($user)
+                ->setMovie($moviesByTitle[$title])
+                ->setStatus($status)
+                ->setNote($note));
         }
 
 

@@ -7,11 +7,42 @@
     <main class="mx-auto max-w-6xl">
         <h1 class="mb-8 text-3xl font-bold text-slate-50">Mes favoris</h1>
 
+        {# Logique métier (FavoriteStatsService) : progression et temps restant #}
+        {% if stats.total > 0 %}
+            <section class="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div class="rounded-xl border border-slate-700 bg-slate-800 p-5">
+                    <p class="text-xs uppercase tracking-wider text-slate-500">Progression</p>
+                    <p class="mt-1 text-3xl font-bold text-amber-400" data-test="completion-rate">{{ stats.completionRate }} %</p>
+                    <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-700">
+                        <div class="h-full rounded-full bg-amber-400" style="width: {{ stats.completionRate }}%"></div>
+                    </div>
+                </div>
+                <div class="rounded-xl border border-slate-700 bg-slate-800 p-5">
+                    <p class="text-xs uppercase tracking-wider text-slate-500">Films vus</p>
+                    <p class="mt-1 text-3xl font-bold text-slate-50">{{ stats.watched }} / {{ stats.total }}</p>
+                </div>
+                <div class="rounded-xl border border-slate-700 bg-slate-800 p-5">
+                    <p class="text-xs uppercase tracking-wider text-slate-500">Temps restant à voir</p>
+                    <p class="mt-1 text-3xl font-bold text-slate-50" data-test="remaining-time">{{ stats.remainingLabel }}</p>
+                </div>
+            </section>
+        {% endif %}
+
         <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {% for movie in movies %}
-                <article class="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-800 p-5">
+            {% for favorite in favorites %}
+                {% set movie = favorite.movie %}
+                <article class="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-800 p-5" data-test="favorite">
+                    <span class="self-start rounded-full px-3 py-1 text-xs font-semibold {{ favorite.watched ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-400/15 text-amber-400' }}">
+                        {{ favorite.statusLabel }}{{ favorite.watchedAt ? ' le ' ~ favorite.watchedAt|date('d/m/Y') : '' }}
+                    </span>
                     <h2 class="text-xl font-bold text-slate-50">{{ movie.title }}</h2>
+                    <p class="text-sm text-slate-400">{{ movie.category.name }} · {{ movie.duree }} min</p>
+                    {% if favorite.note %}
+                        {# Échappement automatique Twig : une balise saisie s'affiche en texte #}
+                        <p class="text-sm italic text-slate-300" data-test="favorite-note">« {{ favorite.note }} »</p>
+                    {% endif %}
                     <a href="{{ path('app_movie_show', {id: movie.id}) }}" class="text-amber-400 hover:text-amber-300">Voir les détails</a>
+                    <a href="{{ path('app_favorite_edit', {id: favorite.id}) }}" class="text-slate-300 hover:text-amber-400">Modifier le statut ou la note</a>
                     {{ include('favorite/_button.html.twig') }}
                 </article>
             {% else %}

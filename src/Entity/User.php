@@ -3,6 +3,8 @@
 namespace App\Entity;
 
 use App\Repository\UserRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -32,6 +34,20 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      */
     #[ORM\Column]
     private ?string $password = null;
+
+    /**
+     * Favoris de l'utilisateur (Lot v1.1.0 - ticket #10).
+     *
+     * @var Collection<int, Favorite>
+     */
+    #[ORM\OneToMany(targetEntity: Favorite::class, mappedBy: 'owner', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['addedAt' => 'DESC'])]
+    private Collection $favoriteEntries;
+
+    public function __construct()
+    {
+        $this->favoriteEntries = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {
@@ -98,12 +114,76 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
+     * Films mis en favori (utilisé par le front : bouton et page « Mes favoris »).
+     *
+     * @return Collection<int, Movie>
+     */
+    public function getFavorites(): Collection
+    {
+        return $this->favoriteEntries->map(static fn (Favorite $favorite): ?Movie => $favorite->getMovie());
+    }
+
+    /**
+     * @return Collection<int, Favorite>
+     */
+    public function getFavoriteEntries(): Collection
+    {
+        return $this->favoriteEntries;
+    }
+
+    public function hasFavorite(Movie $movie): bool
+    {
+        return $this->findFavoriteEntry($movie) !== null;
+    }
+
+    /**
+     * Ajoute un film aux favoris ; sans effet s'il y est déjà (pas de doublon).
+     */
+    public function addFavorite(Movie $movie): static
+    {
+        if (!$this->hasFavorite($movie)) {
+            $this->favoriteEntries->add((new Favorite())->setOwner($this)->setMovie($movie));
+        }
+
+        return $this;
+    }
+
+    /**
+     * Retire un film des favoris (orphanRemoval supprime la ligne en base au flush).
+     */
+    public function removeFavorite(Movie $movie): static
+    {
+        $entry = $this->findFavoriteEntry($movie);
+
+        if ($entry !== null) {
+            $this->favoriteEntries->removeElement($entry);
+        }
+
+        return $this;
+    }
+
+    private function findFavoriteEntry(Movie $movie): ?Favorite
+    {
+        foreach ($this->favoriteEntries as $entry) {
+            $favoriteMovie = $entry->getMovie();
+
+            if ($favoriteMovie === $movie || ($movie->getId() !== null && $favoriteMovie?->getId() === $movie->getId())) {
+                return $entry;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Ensure the session doesn't contain actual password hashes by CRC32C-hashing them, as supported since Symfony 7.3.
      */
     public function __serialize(): array
     {
         $data = (array) $this;
         $data["\0" . self::class . "\0password"] = hash('crc32c', $this->password);
+        // Les favoris ne sont pas stockés en session : l'utilisateur est rechargé depuis la base à chaque requête
+        unset($data["\0" . self::class . "\0favoriteEntries"]);
 
         return $data;
     }

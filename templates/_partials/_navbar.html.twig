@@ -8,8 +8,11 @@
             <a href="{{ path('app_favorite_index') }}" class="text-slate-300 transition hover:text-amber-400">Mes favoris</a>
         {% endif %}
         <a href="{{ path('app_movie_list') }}" class="text-slate-300 transition hover:text-amber-400">API</a>
-        <a href="{{ path('app_movie_new') }}" class="text-slate-300 transition hover:text-amber-400">Ajouter</a>
-        <a href="{{ path('app_category_index') }}" class="text-slate-300 transition hover:text-amber-400">Gérer les catégories</a>
+        {# Séance 4 - TP 2 : liens d'administration visibles par les seuls ROLE_ADMIN (le contrôle réel est côté serveur) #}
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_movie_new') }}" class="text-slate-300 transition hover:text-amber-400">Ajouter</a>
+            <a href="{{ path('app_category_index') }}" class="text-slate-300 transition hover:text-amber-400">Gérer les catégories</a>
+        {% endif %}
     </nav>
 
     <div class="flex items-center gap-4 text-sm">

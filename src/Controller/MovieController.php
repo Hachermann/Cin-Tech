@@ -11,6 +11,11 @@ use Symfony\Component\Routing\Attribute\Route;
 use App\Repository\MovieRepository;
 use App\Entity\Movie;
 use App\Form\CatalogueFilmType;
+use App\Entity\Review;
+use App\Form\ReviewType;
+use App\Repository\ReviewRepository;
+use App\Service\LegacyBoxOfficeService;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class MovieController extends AbstractController
 {
@@ -27,13 +32,51 @@ final class MovieController extends AbstractController
         ]);
     }
 
-    #[Route('/catalogue/{id}', name: 'app_movie_show', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function show(Movie $movie): Response
-    {
+    /**
+     * Fiche film publique en GET ; le POST (publication d'un avis) est réservé aux membres connectés.
+     */
+    #[Route('/catalogue/{id}', name: 'app_movie_show', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function show(
+        Movie $movie,
+        Request $request,
+        EntityManagerInterface $em,
+        ReviewRepository $reviewRepository,
+        LegacyBoxOfficeService $boxOffice,
+    ): Response {
         // Symfony interroge automatiquement la BDD via {id}
         // et renvoie une vraie réponse HTTP 404 si l'entité n'existe pas.
-        return $this->render('movie/show.html.twig', ['movie' =>
-        $movie]);
+        $review = new Review();
+        $form = $this->createForm(ReviewType::class, $review);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted()) {
+            // Séance 4 - TP 2 : seul un membre connecté peut publier
+            $this->denyAccessUnlessGranted('ROLE_USER');
+
+            if ($form->isValid()) {
+                // Film, auteur et date rattachés côté serveur (jamais via un champ caché)
+                $review->setMovie($movie)
+                    ->setAuthor($this->getUser())
+                    ->setCreatedAt(new \DateTimeImmutable());
+                $em->persist($review);
+                $em->flush();
+
+                $this->addFlash('success', 'Merci, votre avis a été publié.');
+
+                return $this->redirectToRoute('app_movie_show', ['id' => $movie->getId()], Response::HTTP_SEE_OTHER);
+            }
+        }
+
+        // QueryBuilder : avis + auteurs en une seule requête (pas de N+1)
+        $reviews = $reviewRepository->findForMovieWithAuthor($movie);
+
+        return $this->render('movie/show.html.twig', [
+            'movie' => $movie,
+            'reviews' => $reviews,
+            // Moyenne calculée par le service Legacy corrigé (les notes absentes sont ignorées)
+            'averageRating' => $boxOffice->calculateAverageRating(array_map(static fn (Review $r): ?int => $r->getRating(), $reviews)),
+            'reviewForm' => $form,
+        ]);
     }
 
     #[Route('/api/catalogue', name: 'app_movie_list')]
@@ -47,6 +90,7 @@ final class MovieController extends AbstractController
     }
 
     #[Route('/catalogue/nouveau', name: 'app_movie_new', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_ADMIN')]
     public function new(Request $request, EntityManagerInterface $em): Response
     {
         $movie = new Movie();
@@ -65,6 +109,7 @@ final class MovieController extends AbstractController
         return $this->render('movie/new.html.twig', ['form' => $form]);
     }
     #[Route('/catalogue/{id}/modifier', name: 'app_movie_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_ADMIN')]
     public function edit(Movie $movie, Request $request, EntityManagerInterface $em): Response
     {
         // Le formulaire reçoit l'objet déjà hydraté depuis la BDD
@@ -84,6 +129,7 @@ final class MovieController extends AbstractController
         requirements: ['id' => '\d+'],
         methods: ['POST']
     )]
+    #[IsGranted('ROLE_ADMIN')]
     public function delete(
         Movie $movie,
         Request $request,

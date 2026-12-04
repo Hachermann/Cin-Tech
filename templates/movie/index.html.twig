@@ -37,10 +37,12 @@
                         Voir les détails
                     </a>
                     {{ include('favorite/_button.html.twig') }}
-                    <a href="{{ path('app_movie_edit', {id: movie.id}) }}"
-                       class="mt-auto rounded-lg bg-amber-400 px-4 py-2 text-center font-semibold text-slate-900 hover:bg-amber-500">
-                        Modifier le film
-                    </a>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('app_movie_edit', {id: movie.id}) }}"
+                           class="mt-auto rounded-lg bg-amber-400 px-4 py-2 text-center font-semibold text-slate-900 hover:bg-amber-500">
+                            Modifier le film
+                        </a>
+                    {% endif %}
                     
                 </article>
             {% else %}
