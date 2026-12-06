@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Accueil - CinéCatalogue{% endblock %}
+{% block title %}Accueil - CinéTech{% endblock %}
 
 {% block body %}
 <div class="min-h-screen bg-slate-900 text-slate-200">
@@ -18,10 +18,12 @@
                class="rounded-full bg-amber-400 px-8 py-3 font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:bg-amber-500">
                 Voir le catalogue
             </a>
-            <a href="{{ path('app_category_index') }}"
-               class="rounded-full border border-slate-600 px-8 py-3 font-semibold text-slate-200 transition hover:-translate-y-0.5 hover:bg-slate-800">
-                Parcourir les catégories
-            </a>
+            {% if is_granted('ROLE_ADMIN') %}
+                <a href="{{ path('app_category_index') }}"
+                   class="rounded-full border border-slate-600 px-8 py-3 font-semibold text-slate-200 transition hover:-translate-y-0.5 hover:bg-slate-800">
+                    Gérer les catégories
+                </a>
+            {% endif %}
         </div>
     </section>
 
@@ -31,10 +33,10 @@
             <h2 class="mt-4 text-lg font-bold text-slate-50">Tous les films</h2>
             <p class="mt-2 text-sm leading-relaxed text-slate-400">Une grille de cartes avec le titre, la catégorie et l'année de sortie.</p>
         </a>
-        <a href="{{ path('app_category_index') }}" class="rounded-xl border border-slate-700 bg-slate-800 p-6 transition hover:-translate-y-1 hover:border-amber-400">
+        <a href="{{ path('app_favorite_index') }}" class="rounded-xl border border-slate-700 bg-slate-800 p-6 transition hover:-translate-y-1 hover:border-amber-400">
             <div class="text-3xl">🗂️</div>
-            <h2 class="mt-4 text-lg font-bold text-slate-50">Catégories</h2>
-            <p class="mt-2 text-sm leading-relaxed text-slate-400">Créez, modifiez et supprimez les catégories de films.</p>
+            <h2 class="mt-4 text-lg font-bold text-slate-50">Mes favoris</h2>
+            <p class="mt-2 text-sm leading-relaxed text-slate-400">Gardez vos films à voir, cochez-les une fois vus et suivez votre progression.</p>
         </a>
         <div class="rounded-xl border border-slate-700 bg-slate-800 p-6">
             <div class="text-3xl">⭐</div>
@@ -44,7 +46,8 @@
     </section>
 
     <footer class="border-t border-slate-800 py-8 text-center text-sm text-slate-500">
-        © {{ "now"|date("Y") }} CinéCatalogue
+        © {{ "now"|date("Y") }} CinéTech
     </footer>
 </div>
 {% endblock %}
+

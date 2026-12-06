@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Inscription — CinéTech{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-slate-900 px-6 py-16 text-slate-200">
+    <div class="mx-auto max-w-md rounded-xl border border-slate-700 bg-slate-800 p-8">
+        <h1 class="text-3xl font-bold text-slate-50">Créer un compte</h1>
+        <p class="mt-2 text-slate-400">Inscrivez-vous pour profiter du catalogue CinéTech.</p>
+
+        {% if registrationForm.vars.errors|length > 0 %}
+            <div class="mt-6 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+                {{ form_errors(registrationForm) }}
+            </div>
+        {% endif %}
+
+        <div class="mt-6">
+            {{ form_start(registrationForm, {'attr': {'class': 'space-y-5', 'novalidate': 'novalidate'}}) }}
+                {{ include('_partials/_form_fields.html.twig', {'form': registrationForm}) }}
+
+                <button type="submit" class="w-full rounded-lg bg-amber-400 px-5 py-2.5 font-semibold text-slate-900 transition hover:bg-amber-500">
+                    S'inscrire
+                </button>
+            {{ form_end(registrationForm) }}
+        </div>
+
+        <p class="mt-6 text-center text-sm text-slate-400">
+            Déjà inscrit ?
+            <a href="{{ path('app_login') }}" class="font-semibold text-amber-400 hover:text-amber-300">Se connecter</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier un favori - CinéCatalogue{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-slate-900 px-6 py-10 text-slate-200">
+    <div class="mx-auto max-w-2xl rounded-xl border border-slate-700 bg-slate-800 p-8">
+        <a href="{{ path('app_favorite_index') }}" class="text-sm text-amber-400 hover:text-amber-300">← Retour à mes favoris</a>
+        <h1 class="mb-6 mt-4 text-3xl font-bold text-slate-50">Modifier « {{ movie.title }} »</h1>
+
+        {{ form_start(form, {'attr': {'class': 'space-y-5', 'novalidate': 'novalidate'}}) }}
+            {{ include('_partials/_form_fields.html.twig') }}
+            <button type="submit" class="rounded-lg bg-amber-400 px-5 py-2.5 font-semibold text-slate-900 transition hover:bg-amber-500">
+                Enregistrer
+            </button>
+        {{ form_end(form) }}
+    </div>
+</div>
+{% endblock %}

@@ -3,17 +3,35 @@
 namespace App\DataFixtures;
 
 use App\Entity\Category;
+use App\Entity\Favorite;
 use App\Entity\Movie;
+use App\Entity\Review;
+use App\Entity\User;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
-use Faker\Factory;
-
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class AppFixtures extends Fixture
 {
+
+    public function __construct(
+        private UserPasswordHasherInterface $hasher
+    ) {}
     public function load(ObjectManager $manager): void
     {
-        $faker = Factory::create('fr_FR');
+        // 0. Comptes de test (mots de passe documentés dans le README.md)
+        $admin = new User();
+        $admin->setEmail('admin@cinetech.fr');
+        $admin->setRoles(['ROLE_ADMIN']);
+        $admin->setPassword($this->hasher->hashPassword($admin, 'admin123'));
+        $manager->persist($admin);
+
+        $user = new User();
+        $user->setEmail('user@cinetech.fr');
+        $user->setRoles(['ROLE_USER']);
+        $user->setPassword($this->hasher->hashPassword($user, 'user123'));
+        $manager->persist($user);
+
         // 1. Créer 5 marques et les conserver dans un tableau
         $categories = [];
         foreach (['Science_Fiction', 'Action', 'Thriller', 'Comédie', 'Drame'] as $name) {
@@ -300,6 +318,7 @@ class AppFixtures extends Fixture
             $cats[$name] = $category;
         }
 
+        $moviesByTitle = [];
         foreach ($movies as $data) {
             $movie = (new Movie())
                 ->setTitle($data['title'])
@@ -310,6 +329,34 @@ class AppFixtures extends Fixture
                 ->setAffiche($data['affiche'])
                 ->setCategory($cats[$data['category']]);
             $manager->persist($movie);
+            $moviesByTitle[$data['title']] = $movie;
+        }
+
+        // 2. Avis de démonstration (Séance 4 - TP 2)
+        foreach ([
+            ['Inception', $user, 5, 'Un scénario vertigineux, à revoir pour tout comprendre.'],
+            ['Inception', $admin, 2, 'Trop long à mon goût, même si la musique est superbe.'],
+            ['Parasite', $user, 4, 'Drôle, grinçant et très bien filmé.'],
+        ] as [$title, $author, $rating, $comment]) {
+            $manager->persist((new Review())
+                ->setMovie($moviesByTitle[$title])
+                ->setAuthor($author)
+                ->setRating($rating)
+                ->setComment($comment)
+                ->setCreatedAt(new \DateTimeImmutable()));
+        }
+
+        // 3. Favoris de démonstration pour user@cinetech.fr (Lot v1.1.0)
+        foreach ([
+            ['Interstellar', Favorite::STATUS_TO_WATCH, 'Sur grand écran si possible'],
+            ['Le Parrain', Favorite::STATUS_TO_WATCH, null],
+            ['Whiplash', Favorite::STATUS_WATCHED, 'Conseillé par Max'],
+        ] as [$title, $status, $note]) {
+            $manager->persist((new Favorite())
+                ->setOwner($user)
+                ->setMovie($moviesByTitle[$title])
+                ->setStatus($status)
+                ->setNote($note));
         }
 
 

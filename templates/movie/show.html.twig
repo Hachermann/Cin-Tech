@@ -42,22 +42,70 @@
             </section>
 
             <div class="mt-10 flex flex-wrap items-center gap-3 border-t border-slate-700 pt-6">
-                <a href="{{ path('app_movie_edit', {id: movie.id}) }}"
-                   class="rounded-lg bg-amber-400 px-5 py-2 font-semibold text-slate-900 transition hover:bg-amber-500">
-                    Modifier
-                </a>
+                {{ include('favorite/_button.html.twig') }}
+                {# Séance 4 - TP 2 : boutons d'administration réservés aux ROLE_ADMIN #}
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_movie_edit', {id: movie.id}) }}"
+                       class="rounded-lg bg-amber-400 px-5 py-2 font-semibold text-slate-900 transition hover:bg-amber-500">
+                        Modifier
+                    </a>
 
-                <form method="post"
-                      action="{{ path('app_movie_delete', {id: movie.id}) }}"
-                      onsubmit="return confirm('Supprimer définitivement ce film ?');">
-                    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ movie.id) }}">
-                    <button type="submit"
-                            class="rounded-lg border border-red-500 px-5 py-2 font-semibold text-red-400 transition hover:bg-red-500 hover:text-white">
-                        Supprimer
-                    </button>
-                </form>
+                    <form method="post"
+                          action="{{ path('app_movie_delete', {id: movie.id}) }}"
+                          onsubmit="return confirm('Supprimer définitivement ce film ?');">
+                        <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ movie.id) }}">
+                        <button type="submit"
+                                class="rounded-lg border border-red-500 px-5 py-2 font-semibold text-red-400 transition hover:bg-red-500 hover:text-white">
+                            Supprimer
+                        </button>
+                    </form>
+                {% endif %}
             </div>
         </article>
+
+        {# Séance 4 - TP 2 : avis des membres #}
+        <section class="mt-8 rounded-xl border border-slate-700 bg-slate-800 p-8">
+            <h2 class="text-2xl font-bold text-slate-50">
+                Avis des spectateurs
+                <span class="text-base font-normal text-slate-400" data-test="average-rating">
+                    {{ reviews|length > 0 ? '(' ~ reviews|length ~ ' avis, moyenne ' ~ averageRating ~ ' / 5)' : '(aucun avis)' }}
+                </span>
+            </h2>
+
+            {% if is_granted('ROLE_USER') %}
+                <div class="mt-6 rounded-lg border border-slate-700 bg-slate-900 p-6">
+                    <h3 class="mb-4 font-semibold text-slate-100">Donner mon avis</h3>
+                    {{ form_start(reviewForm, {'attr': {'class': 'space-y-5', 'novalidate': 'novalidate'}}) }}
+                        {{ include('_partials/_form_fields.html.twig', {'form': reviewForm}) }}
+                        <button type="submit" class="rounded-lg bg-amber-400 px-5 py-2.5 font-semibold text-slate-900 transition hover:bg-amber-500">
+                            Publier mon avis
+                        </button>
+                    {{ form_end(reviewForm) }}
+                </div>
+            {% else %}
+                <p class="mt-4 text-sm text-slate-400">
+                    <a href="{{ path('app_login') }}" class="font-semibold text-amber-400 hover:text-amber-300">Connectez-vous</a>
+                    pour publier un avis.
+                </p>
+            {% endif %}
+
+            <ul class="mt-6 space-y-4">
+                {% for review in reviews %}
+                    <li class="rounded-lg border border-slate-700 bg-slate-900 p-5" data-test="review">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <span class="text-amber-400" aria-label="{{ review.rating }} sur 5">
+                                {{ '★★★★★'|slice(0, review.rating) }}<span class="text-slate-600">{{ '★★★★★'|slice(0, 5 - review.rating) }}</span>
+                            </span>
+                            <span class="text-xs text-slate-500">{{ review.author.email }} · {{ review.createdAt|date('d/m/Y à H:i') }}</span>
+                        </div>
+                        {# Échappement automatique Twig : une balise <script> saisie s'affiche en texte #}
+                        <p class="mt-3 whitespace-pre-line leading-relaxed text-slate-300">{{ review.comment }}</p>
+                    </li>
+                {% else %}
+                    <li class="text-sm italic text-slate-500">Aucun avis pour le moment.</li>
+                {% endfor %}
+            </ul>
+        </section>
     </div>
 </div>
 {% endblock %}
