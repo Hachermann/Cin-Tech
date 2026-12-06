@@ -59,4 +59,4 @@ Puis :
 php bin/phpunit
 ```
 
-Résultat attendu : `OK (61 tests, 132 assertions)`.
+Résultat attendu : `OK (62 tests, 135 assertions)`.
